@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phonetic Master</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,700;1,400&family=DM+Mono:wght@400;500&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #f5f0e8;
+  --surface: #fffdf8;
+  --border:  #e0d8cc;
+  --ink:     #2d2520;
+  --muted:   #8a7d6e;
+
+  --c-A:    #ffd166;  --t-A:    #5a3600;
+  --c-E:    #8ee8c0;  --t-E:    #004030;
+  --c-I:    #90ccf0;  --t-I:    #003060;
+  --c-O:    #ffb060;  --t-O:    #4a2000;
+  --c-cons: #cc99f0;  --t-cons: #380060;
+  --c-suf:  #f0c090;  --t-suf:  #503000;
+  --c-open: #b8f098;  --t-open: #1a4000;
+  --c-cls:  #f0d090;  --t-cls:  #4a2800;
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--ink); font-family:'Nunito',sans-serif; min-height:100vh; display:flex; flex-direction:column; }
+
+/* HEADER */
+header { position:sticky; top:0; z-index:50; background:rgba(245,240,232,.95); backdrop-filter:blur(12px); border-bottom:1.5px solid var(--border); padding:12px 24px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.logo { font-family:'Fraunces',serif; font-size:1.35rem; font-weight:700; color:var(--ink); letter-spacing:-.02em; white-space:nowrap; }
+.logo em { font-style:italic; font-weight:300; color:var(--muted); }
+.tabs { display:flex; gap:3px; background:var(--border); border-radius:100px; padding:3px; }
+.tab { padding:5px 18px; border-radius:100px; border:none; background:transparent; font-family:'Nunito',sans-serif; font-size:.82rem; font-weight:600; color:var(--muted); cursor:pointer; transition:all .15s; }
+.tab.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 5px rgba(0,0,0,.1); }
+
+/* LAYOUT */
+.app { display:flex; flex:1; min-height:0; }
+
+/* LEGEND */
+.leg { width:252px; flex-shrink:0; border-right:1.5px solid var(--border); padding:14px 12px; overflow-y:auto; background:var(--surface); display:flex; flex-direction:column; gap:12px; }
+.leg-title { font-family:'Fraunces',serif; font-size:.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.leg-list { display:flex; flex-direction:column; gap:1px; }
+.leg-row { display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:7px; cursor:pointer; user-select:none; transition:background .12s; }
+.leg-row:hover { background:var(--bg); }
+.leg-row.off { opacity:.3; }
+.leg-chip { font-family:'DM Mono',monospace; font-size:.76rem; font-weight:600; padding:1px 7px; border-radius:4px; min-width:36px; text-align:center; flex-shrink:0; }
+.leg-info { font-family:'DM Mono',monospace; font-size:.65rem; color:var(--muted); flex:1; line-height:1.3; }
+.leg-chk { width:14px; height:14px; border-radius:3px; border:1.5px solid var(--border); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.55rem; transition:all .12s; }
+.leg-row:not(.off) .leg-chk { background:var(--ink); border-color:var(--ink); color:#fff; }
+.leg-hr { height:1px; background:var(--border); margin:2px 0; }
+
+/* READER */
+.reader { flex:1; min-width:0; padding:20px; display:flex; flex-direction:column; gap:14px; overflow-y:auto; }
+.tin { width:100%; min-height:96px; background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:13px; font-family:'Nunito',sans-serif; font-size:1rem; color:var(--ink); resize:vertical; outline:none; line-height:1.7; transition:border-color .15s; }
+.tin:focus { border-color:#b0a090; }
+.tin::placeholder { color:#c0b0a0; }
+.actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.btn { background:var(--ink); color:var(--bg); border:none; border-radius:100px; padding:9px 22px; font-family:'Nunito',sans-serif; font-size:.88rem; font-weight:700; cursor:pointer; transition:all .15s; }
+.btn:hover { background:#3d3028; transform:translateY(-1px); }
+.btn.ghost { background:transparent; border:1.5px solid var(--border); color:var(--muted); }
+.btn.ghost:hover { border-color:var(--ink); color:var(--ink); transform:none; }
+.samples { display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+.slbl { font-size:.72rem; color:var(--muted); }
+.sbtn { background:var(--bg); border:1.5px solid var(--border); border-radius:100px; padding:4px 12px; font-size:.72rem; font-weight:600; font-family:'Nunito',sans-serif; color:var(--muted); cursor:pointer; transition:all .14s; }
+.sbtn:hover { border-color:var(--ink); color:var(--ink); }
+
+/* OUTPUT WRAP */
+.out-wrap { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:20px; display:none; }
+.out-wrap.on { display:block; }
+.toolbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px; padding-bottom:12px; border-bottom:1.5px solid var(--border); }
+.schip { display:flex; align-items:center; gap:4px; padding:3px 10px; border-radius:100px; font-family:'DM Mono',monospace; font-size:.68rem; border:1.5px solid; }
+.fc { display:flex; align-items:center; gap:4px; margin-left:auto; }
+.fc span { font-size:.72rem; color:var(--muted); }
+.fcbtn { width:24px; height:24px; border-radius:50%; border:1.5px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; font-size:.95rem; display:flex; align-items:center; justify-content:center; transition:all .12s; }
+.fcbtn:hover { border-color:var(--ink); color:var(--ink); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   OUTPUT TEXT — the heart of the layout
+   Key rules:
+   • font-size set via JS
+   • line-height generous so tooltips don't clip
+   • word-spacing / letter-spacing untouched
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.out-text {
+  font-family: 'Nunito', sans-serif;
+  font-size: 1.35rem;
+  line-height: 2.2;
+  color: var(--ink);
+  word-break: break-word;
+  font-weight: 600;
+}
+/* Word wrapper — prevents any whitespace between internal spans */
+.out-text .w {
+  white-space: nowrap;
+  display: inline;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HIGHLIGHTED SPANS
+   Critical: padding:0 margin:0 display:inline
+   border-radius small so it hugs glyphs
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.h {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  font-weight: 700;
+  cursor: default;
+  position: relative;
+}
+
+/* Tooltip */
+.h[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: 'DM Mono', monospace;
+  font-size: .67rem;
+  font-weight: 400;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s;
+  z-index: 30;
+}
+.h[data-tip]:hover::after { opacity: 1; }
+
+/* Group colours */
+/* Digraph groups: colored text only */
+.hA    { color: #c47d00; }
+.hE    { color: #1a9a5a; }
+.hI    { color: #1a6fc4; }
+.hO    { color: #c05800; }
+.hCons { color: #7722bb; }
+.hSuf  { color: #a05000; }
+/* Open/closed syllable — combining chars sit tight on the glyph */
+.hOpen, .hCls {
+  display: inline;
+  cursor: default;
+  position: relative;
+}
+.hOpen[data-tip]::after, .hCls[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: 'DM Mono', monospace;
+  font-size: .67rem;
+  font-weight: 400;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s;
+  z-index: 30;
+}
+.hOpen:hover::after, .hCls:hover::after { opacity: 1; }
+
+/* EXCEPTIONS — black card style */
+.exc {
+  display: inline;
+  background: #2d3748;
+  color: #ffffff !important;
+  border-radius: 6px;
+  padding: 1px 6px;
+  cursor: default;
+  position: relative;
+  font-weight: 600;
+  /* Suppress all internal marks — no ā/ă symbols */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Hide any combining diacritics inside exception spans */
+.exc .hOpen::before,
+.exc .hCls::before { display: none; }
+.exc[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2d3748;
+  color: #fff;
+  font-family: 'DM Mono', monospace;
+  font-size: .67rem;
+  font-weight: 400;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s;
+  z-index: 30;
+}
+.exc:hover::after { opacity: 1; }
+
+/*
+  SILENT LETTERS
+  Only color changes — nothing else touches box model.
+  opacity on a span creates a compositing layer that
+  introduces sub-pixel gaps between adjacent text nodes.
+  Pure color swap has zero layout side-effects.
+*/
+.silent {
+  color: #b8c4d0;
+  cursor: default;
+  position: relative;
+}
+.silent::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: 'DM Mono', monospace;
+  font-size: .67rem;
+  font-weight: 400;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s;
+  z-index: 30;
+}
+.silent:hover { color: #8a9ab0; }
+.silent:hover::after { opacity: 1; }
+
+/* REFERENCE */
+.ref { display:none; padding:20px; }
+.ref.on { display:block; }
+.rg-lbl { font-family:'Fraunces',serif; font-size:.95rem; font-style:italic; font-weight:300; color:var(--muted); margin:16px 0 7px; padding-bottom:4px; border-bottom:1.5px solid var(--border); }
+.rg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:8px; }
+.rc { background:var(--surface); border:2px solid var(--border); border-radius:11px; padding:11px; }
+.rc-combo { font-family:'DM Mono',monospace; font-size:1.35rem; font-weight:600; display:inline-block; padding:1px 9px; border-radius:6px; margin-bottom:4px; }
+.rc-ipa { font-family:'DM Mono',monospace; font-size:.72rem; color:var(--muted); }
+.rc-ua  { font-size:.74rem; color:var(--muted); margin-top:2px; }
+
+@media(max-width:660px){ .leg{display:none;} .reader{padding:12px;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔊 Phonetic <em>Master</em></div>
+  <div class="tabs">
+    <button class="tab on" id="tRead">Читалка</button>
+    <button class="tab"    id="tRef">Довідник</button>
+  </div>
+</header>
+
+<div class="app" id="appWrap">
+  <aside class="leg" id="legPanel"></aside>
+  <div class="reader">
+    <textarea class="tin" id="tin" placeholder="Вставте або введіть англійський текст…&#10;Ctrl+Enter — швидкий аналіз"></textarea>
+    <div class="actions">
+      <button class="btn" id="btnGo">✦ Розібрати текст</button>
+      <button class="btn ghost" id="btnClr">Очистити</button>
+      <div class="samples">
+        <span class="slbl">Приклади:</span>
+        <button class="sbtn" data-s="0">Базовий</button>
+        <button class="sbtn" data-s="1">Казка</button>
+        <button class="sbtn" data-s="2">Скоромовка</button>
+      </div>
+    </div>
+    <div class="out-wrap" id="outWrap">
+      <div class="toolbar" id="toolbar">
+        <div class="fc">
+          <span>Розмір:</span>
+          <button class="fcbtn" id="fsD">−</button>
+          <button class="fcbtn" id="fsU">+</button>
+        </div>
+      </div>
+      <div class="out-text" id="outText"></div>
+    </div>
+  </div>
+</div>
+<div class="ref" id="refView"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+
+// CSS class name → colour vars (for legend/ref rendering)
+const CAT_CLS = {
+  A:'hA', E:'hE', I:'hI', O:'hO', cons:'hCons', suf:'hSuf',
+  open:'hOpen', closed:'hCls',
+};
+const CAT_COLOR = {
+  A:'#ffd166', E:'#8ee8c0', I:'#90ccf0', O:'#ffb060',
+  cons:'#cc99f0', suf:'#f0c090',
+  open:'var(--c-open)', closed:'var(--c-cls)',
+};
+// Underline accent colors for digraph groups (used in border-bottom)
+const CAT_ULINE = {
+  A:'#e6a800', E:'#1aaa6a', I:'#2080d0', O:'#d06000',
+  cons:'#8833cc', suf:'#c06000',
+};
+const CAT_TC = {
+  A:'var(--t-A)', E:'var(--t-E)', I:'var(--t-I)', O:'var(--t-O)',
+  cons:'var(--t-cons)', suf:'var(--t-suf)',
+  open:'var(--t-open)', closed:'var(--t-cls)',
+};
+const CAT_LABEL = {
+  A:'A-група', E:'E-група', I:'I-група', O:'O/U-група',
+  cons:'Приголосні', suf:'Суфікси',
+  open:'Відкритий склад', closed:'Закритий склад', silent:'Нема (dim)',
+};
+
+/*
+  DIGRAPHS list — order matters: LONGER patterns first so they
+  win over shorter overlapping ones during the left-to-right scan.
+*/
+const DIGRAPHS = [
+  // Suffixes (longest first so they beat shorter digraphs inside them)
+  { p:'tion', c:'suf',  ipa:'[ʃn]',    ua:'шн'   },
+  { p:'sion', c:'suf',  ipa:'[ʃn]',    ua:'шн'   },
+  { p:'ture', c:'suf',  ipa:'[tʃə]',   ua:'че'   },
+  { p:'ous',  c:'suf',  ipa:'[əs]',    ua:'ес'   },
+  // A-group
+  { p:'air',  c:'A',    ipa:'[eə]',    ua:'еа'   },
+  { p:'ai',   c:'A',    ipa:'[eɪ]',    ua:'ей'   },
+  { p:'ay',   c:'A',    ipa:'[eɪ]',    ua:'ей'   },
+  { p:'ar',   c:'A',    ipa:'[ɑː]',    ua:'а-а'  },
+  { p:'al',   c:'A',    ipa:'[ɔː]',    ua:'о-о'  },
+  // E-group
+  { p:'ear',  c:'E',    ipa:'[ɪə]',    ua:'іа'   },
+  { p:'ee',   c:'E',    ipa:'[iː]',    ua:'і-і'  },
+  { p:'ea',   c:'E',    ipa:'[iː]',    ua:'і-і'  },
+  { p:'er',   c:'E',    ipa:'[ɜː]',    ua:'е-ер' },
+  { p:'ey',   c:'E',    ipa:'[i]',     ua:'і'    },
+  // I-group (longer first: ire, igh, ind, ild > ir, ie)
+  { p:'ire',  c:'I',    ipa:'[aɪə]',   ua:'айе'  },
+  { p:'igh',  c:'I',    ipa:'[aɪ]',    ua:'ай'   },
+  { p:'ind',  c:'I',    ipa:'[aɪnd]',  ua:'айнд' },
+  { p:'ild',  c:'I',    ipa:'[aɪld]',  ua:'айлд' },
+  { p:'ir',   c:'I',    ipa:'[ɜː]',    ua:'е-ер' },
+  { p:'ie',   c:'I',    ipa:'[aɪ]',    ua:'ай'   },
+  // O/U-group
+  { p:'oo',   c:'O',    ipa:'[uː]',    ua:'у-у'  },
+  { p:'ou',   c:'O',    ipa:'[aʊ]',    ua:'ау'   },
+  { p:'ow',   c:'O',    ipa:'[aʊ]',    ua:'ау'   },
+  { p:'ur',   c:'O',    ipa:'[ɜː]',    ua:'е-ер' },
+  { p:'oa',   c:'O',    ipa:'[əʊ]',    ua:'оу'   },
+  { p:'oi',   c:'O',    ipa:'[ɔɪ]',    ua:'ой'   },
+  { p:'oy',   c:'O',    ipa:'[ɔɪ]',    ua:'ой'   },
+  // A-group additions
+  { p:'aw',   c:'A',    ipa:'[ɔː]',    ua:'о-о'  },
+  { p:'au',   c:'A',    ipa:'[ɔː]',    ua:'о-о'  },
+  // E-group additions
+  { p:'ew',   c:'E',    ipa:'[juː]',   ua:'ю'    },
+  // O/U additions
+  { p:'oe',   c:'O',    ipa:'[əʊ]',    ua:'оу'   },
+  { p:'ui',   c:'O',    ipa:'[uː]',    ua:'у-у'  },
+  // Consonant digraphs
+  { p:'th',   c:'cons', ipa:'[θ/ð]',   ua:'с/з'  },
+  { p:'sh',   c:'cons', ipa:'[ʃ]',     ua:'ш'    },
+  { p:'tch',  c:'cons', ipa:'[tʃ]',    ua:'ч'    },
+  { p:'dge',  c:'cons', ipa:'[dʒ]',    ua:'дж'   },
+  { p:'ch',   c:'cons', ipa:'[tʃ]',    ua:'ч'    },
+  { p:'ph',   c:'cons', ipa:'[f]',     ua:'ф'    },
+  { p:'wh',   c:'cons', ipa:'[w]',     ua:'в'    },
+  { p:'ng',   c:'cons', ipa:'[ŋ]',     ua:'нг'   },
+  { p:'nk',   c:'cons', ipa:'[ŋk]',    ua:'нк'   },
+];
+
+const SAMPLES = [
+  `Kate made a nice cake. The knight knew the right time to write. The light shines at night. Going reading writing - the singing bird. Back to the black clock. The lamb climbed up.`,
+  `Once upon a time there was a girl with golden hair. She walked through the green forest and found a bright light. The knight knew where to go. She wrote a note and gave it to her friend.`,
+  `She sells seashells by the seashore. The shells she sells are surely seashells. The bright knight fights at night with all his might and right.`,
+];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const ON = {};                         // enabled map: pattern key → bool
+DIGRAPHS.forEach(d => ON[d.p] = true);
+ON.open = ON.closed = ON.silent = ON.exc = true;
+let FS = 1.35;                         // font size rem
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+const V = new Set('aeiou');
+const isV = c => V.has(c.toLowerCase());
+const isC = c => /[a-z]/i.test(c) && !isV(c);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// Build tooltip attribute string (safe)
+const tip = t => `data-tip="${esc(t)}"`;
+
+// ═══════════════════════════════════════════════════
+// CORE: annotate a single alphabetic word
+// Returns HTML string
+// ═══════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// EXCEPTIONS — words that don't follow phonetic rules
+// Shown with a special marker: word gets orange dashed underline
+// and a tooltip with correct pronunciation
+// ═══════════════════════════════════════════════════
+const EXCEPTIONS = {
+  // Голосна читається не за правилом складу
+  'said':    '[sed]',        // ai → [e] замість [eɪ]
+  'says':    '[sez]',
+  'have':    '[hæv]',        // a+ve → [æ] замість [eɪ]
+  'give':    '[gɪv]',        // i+ve → [ɪ] замість [aɪ]
+  'live':    '[lɪv]',        // дієслово; live/adj → [laɪv]
+  'come':    '[kʌm]',        // o → [ʌ] замість [əʊ]
+  'some':    '[sʌm]',
+  'love':    '[lʌv]',
+  'above':   '[əˈbʌv]',
+  'done':    '[dʌn]',
+  'gone':    '[gɒn]',
+  'does':    '[dʌz]',
+  'one':     '[wʌn]',        // o → [w+ʌ]
+  'once':    '[wʌns]',
+  'two':     '[tuː]',        // w мовчить
+  'were':    '[wɜː]',
+  'are':     '[ɑː]',
+  'was':     '[wɒz]',
+  'want':    '[wɒnt]',       // wa → [wɒ]
+  'what':    '[wɒt]',
+  'water':   '[ˈwɔːtə]',
+  'wash':    '[wɒʃ]',
+  'war':     '[wɔː]',
+  // ea → [e] замість [iː]
+  'break':   '[breɪk]',      // ea → [eɪ] !
+  'steak':   '[steɪk]',
+  'great':   '[greɪt]',
+  'breath':  '[breθ]',       // ea → [e]
+  'dead':    '[ded]',
+  'head':    '[hed]',
+  'read':    '[red]',        // мин.час; теп.час → [riːd]
+  'lead':    '[led]',        // метал; дієслово → [liːd]
+  'deaf':    '[def]',
+  'sweat':   '[swet]',
+  'thread':  '[θred]',
+  // oo → [ʊ] замість [uː]
+  'book':    '[bʊk]',
+  'cook':    '[kʊk]',
+  'look':    '[lʊk]',
+  'good':    '[gʊd]',
+  'foot':    '[fʊt]',
+  'wood':    '[wʊd]',
+  'blood':   '[blʌd]',       // oo → [ʌ] !
+  'flood':   '[flʌd]',
+  // ou/oo → не [aʊ]/[uː]
+  'four':    '[fɔː]',
+  'your':    '[jɔː]',
+  'our':     '[ˈaʊə]',
+  'hour':    '[ˈaʊə]',       // h мовчить
+  'floor':   '[flɔː]',
+  'door':    '[dɔː]',
+  'through': '[θruː]',       // ough → [uː]
+  'though':  '[ðəʊ]',        // ough → [əʊ]
+  'enough':  '[ɪˈnʌf]',      // ough → [ʌf]
+  'rough':   '[rʌf]',
+  'tough':   '[tʌf]',
+  'cough':   '[kɒf]',        // ough → [ɒf]
+  'laugh':   '[lɑːf]',       // augh → [ɑːf]
+  // Інші
+  'friend':  '[frend]',      // ie → [e]
+  'pretty':  '[ˈprɪti]',     // e → [ɪ]
+  'busy':    '[ˈbɪzi]',      // u → [ɪ]
+  'women':   '[ˈwɪmɪn]',     // o → [ɪ]
+  'again':   '[əˈgen]',      // ai → [e]
+  'against': '[əˈgenst]',
+  'who':     '[huː]',        // wh → [h]
+  'whole':   '[həʊl]',       // wh → [h]
+  'whose':   '[huːz]',
+  'shoe':    '[ʃuː]',        // oe → [uː]
+  'lose':    '[luːz]',       // o+se → [uː]
+  'move':    '[muːv]',
+  'prove':   '[pruːv]',
+  'eye':     '[aɪ]',         // ye → [aɪ]
+  'eyes':    '[aɪz]',
+  'buy':     '[baɪ]',        // uy → [aɪ]
+  'guy':     '[gaɪ]',
+  'build':   '[bɪld]',       // ui → [ɪ]
+  'built':   '[bɪlt]',
+  'guilt':   '[gɪlt]',
+  'sword':   '[sɔːd]',       // w мовчить
+  'answer':  '[ˈɑːnsə]',     // w мовчить
+  'island':  '[ˈaɪlənd]',    // s мовчить
+};
+
+function annotateWord(word) {
+  // Check exceptions first (case-insensitive)
+  if (ON.exc !== false) {
+    const lkey = word.toLowerCase();
+    if (EXCEPTIONS[lkey]) {
+      return `<span class="exc" data-tip="${esc(EXCEPTIONS[lkey])}">${esc(word)}</span>`;
+    }
+  }
+
+  const n  = word.length;
+  const lw = word.toLowerCase();
+
+  /*
+    marks[i]:
+      null       → free
+      'skip'     → consumed by a span starting earlier
+      { ... }    → span starts here
+  */
+  const M = new Array(n).fill(null);
+
+  // ── Helper: claim a range for a mark ──────────────
+  function claim(pos, len, mark) {
+    // Only claim if every cell in [pos, pos+len) is free
+    for (let k = pos; k < pos + len; k++) if (M[k] !== null) return false;
+    M[pos] = { ...mark, len };
+    for (let k = pos + 1; k < pos + len; k++) M[k] = 'skip';
+    return true;
+  }
+  function claimSilent(pos, len, label) {
+    claim(pos, len, { kind:'silent', label });
+  }
+
+  // ── PASS A: Digraphs (longest first) ──────────────
+  for (const dg of DIGRAPHS) {
+    if (!ON[dg.p]) continue;
+    const pl = dg.p.length;
+    for (let i = 0; i <= n - pl; i++) {
+      if (lw.slice(i, i + pl) === dg.p) {
+        claim(i, pl, { kind:'dig', cat: dg.c,
+          label:`${dg.p}  ${dg.ipa} · ${dg.ua}` });
+      }
+    }
+  }
+
+  // ── PASS B: Silent letters (after digraphs!) ──────
+  if (ON.silent) {
+    // k silent before n (kn-)
+    if (lw[0]==='k' && lw[1]==='n') claimSilent(0,1,'k не читається перед n');
+
+    // w silent before r (wr-)
+    if (lw[0]==='w' && lw[1]==='r') claimSilent(0,1,'w не читається перед r');
+
+    // -ght : gh silent (g+h mовчать, t читається)
+    for (let i=0; i<=n-3; i++) {
+      if (lw[i]==='g' && lw[i+1]==='h' && lw[i+2]==='t')
+        claimSilent(i, 2, 'gh не читається в -ght');
+    }
+
+    // standalone gh (not already caught by digraph igh or -ght above)
+    for (let i=0; i<=n-2; i++) {
+      if (lw[i]==='g' && lw[i+1]==='h')
+        claimSilent(i, 2, 'gh не читається');
+    }
+
+    // -ing suffix: g silent
+    if (n>3 && lw.endsWith('ing'))
+      claimSilent(n-1, 1, 'g не читається в -ing  [ɪŋ]');
+
+    // -mb : b silent (lamb, comb, climb, thumb)
+    if (lw.endsWith('mb'))
+      claimSilent(n-1, 1, 'b не читається в -mb');
+
+    // ck : c silent
+    for (let i=0; i<=n-2; i++) {
+      if (lw[i]==='c' && lw[i+1]==='k')
+        claimSilent(i, 1, 'c не читається в ck');
+    }
+
+    // silent final e — cons + e at end, with a free vowel somewhere before
+    if (n>=3 && M[n-1]===null && lw[n-1]==='e' && isC(lw[n-2])) {
+      let fv = false;
+      for (let k=0; k<n-2; k++) if (M[k]===null && isV(lw[k])) { fv=true; break; }
+      if (fv) claimSilent(n-1, 1, 'Нема e (подовжує попередній голосний)');
+    }
+  }
+
+  // ── PASS C: Vowel syllable type ───────────────────
+  if (ON.open || ON.closed) {
+    for (let i=0; i<n; i++) {
+      if (M[i]!==null || !isV(lw[i])) continue;
+      const st = sylType(lw, i, n, M);
+      if (st==='open'   && ON.open)
+        claim(i, 1, { kind:'vowel', cls:'hOpen',
+          label:`Відкритий склад → [${openS(lw[i])}]` });
+      else if (st==='closed' && ON.closed)
+        claim(i, 1, { kind:'vowel', cls:'hCls',
+          label:`Закритий склад → [${closedS(lw[i])}]` });
+    }
+  }
+
+  // ── RENDER ────────────────────────────────────────
+  let html = '';
+  let i = 0;
+  while (i < n) {
+    const m = M[i];
+    if (!m || m==='skip') { html += esc(word[i]); i++; continue; }
+    const slice = esc(word.slice(i, i + m.len));
+    if (m.kind==='dig') {
+      html += `<span class="h ${CAT_CLS[m.cat]}" ${tip(m.label)}>${slice}</span>`;
+    } else if (m.kind==='silent') {
+      html += `<span class="silent" ${tip(m.label)}>${slice}</span>`;
+    } else if (m.kind==='vowel') {
+      // Inject Unicode combining character directly after the vowel letter.
+      // U+0304 = combining macron (ā), U+0306 = combining breve (ă)
+      // This places the diacritic tight on the glyph with zero layout shift.
+      const diacritic = m.cls === 'hOpen' ? '\u0304' : '\u0306';
+      const marked = esc(word[i]) + diacritic;
+      html += `<span class="${m.cls}" ${tip(m.label)}>${marked}</span>`;
+    } else {
+      html += slice;
+    }
+    i += m.len;
+  }
+  return html;
+}
+
+// ── Syllable type ─────────────────────────────────
+function sylType(lw, pos, n, M) {
+  // Check if there's a silent final-e already marked
+  const silE = M[n-1]!==null && M[n-1]!=='skip'
+             && M[n-1].kind==='silent' && lw[n-1]==='e';
+
+  let cons = 0, nextV = false;
+  for (let k = pos+1; k < n; k++) {
+    // Treat silent-e at end as word boundary
+    if (k===n-1 && silE) return cons<=1 ? 'open' : 'closed';
+    if (M[k]!==null && M[k]!=='skip') continue; // marked span
+    if (M[k]==='skip') continue;
+    const ch = lw[k];
+    if (isV(ch)) { nextV=true; break; }
+    if (isC(ch)) cons++;
+  }
+  if (pos===n-1) return 'open';
+  if (!nextV)    return cons===0 ? 'open' : 'closed';
+  return cons<=1 ? 'open' : 'closed';
+}
+
+function openS(c)   { return {a:'eɪ',e:'iː',i:'aɪ',o:'əʊ',u:'juː'}[c]||c; }
+function closedS(c) { return {a:'æ', e:'e',  i:'ɪ', o:'ɒ', u:'ʌ' }[c]||c; }
+
+// ═══════════════════════════════════════════════════
+// ANNOTATE FULL TEXT
+// ═══════════════════════════════════════════════════
+function annotate(text) {
+  return text.split(/(\s+)/).map(tok => {
+    if (!tok) return '';
+    if (/^\s+$/.test(tok)) return tok.replace(/\n/g,'<br>');
+    const m = tok.match(/^([^a-zA-Z]*)([a-zA-Z]+(?:'[a-zA-Z]+)?)([^a-zA-Z]*)$/);
+    if (!m) return esc(tok);
+    // Wrap the annotated word in a nowrap span — prevents browser from
+    // inserting whitespace between adjacent text nodes and <span> elements
+    const inner = annotateWord(m[2]);
+    return esc(m[1]) + `<span class="w">${inner}</span>` + esc(m[3]);
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// ANALYZE
+// ═══════════════════════════════════════════════════
+function analyze() {
+  const text = document.getElementById('tin').value;
+  if (!text.trim()) return;
+
+  const outText = document.getElementById('outText');
+  outText.style.fontSize = FS + 'rem';
+  outText.innerHTML = annotate(text);
+
+  // Stats
+  const toolbar = document.getElementById('toolbar');
+  toolbar.querySelectorAll('.schip').forEach(e => e.remove());
+  const fc = toolbar.querySelector('.fc');
+
+  const counts = {};
+  outText.querySelectorAll('.h, .hOpen, .hCls, .silent, .exc').forEach(el => {
+    let k = '';
+    if (el.classList.contains('exc'))      k = 'exc';
+    else if (el.classList.contains('silent'))   k = 'silent';
+    else if (el.classList.contains('hOpen')) k = 'open';
+    else if (el.classList.contains('hCls'))  k = 'closed';
+    else {
+      const cx = [...el.classList].find(x => x!=='h' && x.startsWith('h'));
+      const rev = {hA:'A',hE:'E',hI:'I',hO:'O',hCons:'cons',hSuf:'suf'};
+      if (cx) k = rev[cx] || '';
+    }
+    if (k) counts[k] = (counts[k]||0)+1;
+  });
+
+  const total = Object.values(counts).reduce((a,b)=>a+b,0);
+  const mk = (html, css) => {
+    const c = document.createElement('div');
+    c.className = 'schip';
+    c.style.cssText = css;
+    c.innerHTML = html;
+    toolbar.insertBefore(c, fc);
+  };
+  mk(`✦&nbsp;<strong style="color:var(--ink)">${total}</strong>&nbsp;позначено`,
+     'background:#f0ece4;border-color:var(--border);color:var(--muted);');
+
+  ['A','E','I','O','cons','suf','open','closed','silent'].forEach(k => {
+    if (!counts[k]) return;
+    const col = k==='silent'?'#a0aec0':k==='exc'?'#2d3748':CAT_COLOR[k];
+    mk(`<strong>${counts[k]}</strong>&nbsp;${CAT_LABEL[k]}`,
+       `background:${col}33;border-color:${col};color:var(--ink);`);
+  });
+
+  document.getElementById('outWrap').classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════
+// LEGEND
+// ═══════════════════════════════════════════════════
+const LEG_SECTIONS = [
+  { title:'A-група',    items: DIGRAPHS.filter(d=>d.c==='A') },
+  { title:'E-група',    items: DIGRAPHS.filter(d=>d.c==='E') },
+  { title:'I-група',    items: DIGRAPHS.filter(d=>d.c==='I') },
+  { title:'O/U-група',  items: DIGRAPHS.filter(d=>d.c==='O') },
+  { title:'Приголосні', items: DIGRAPHS.filter(d=>d.c==='cons') },
+  { title:'Суфікси',    items: DIGRAPHS.filter(d=>d.c==='suf') },
+  { title:'Тип складу', items:[
+    { p:'open',   c:'open',   ipa:'ā', ua:'Відкритий склад: a→[eɪ] e→[iː] i→[aɪ]…' },
+    { p:'closed', c:'closed', ipa:'ă', ua:'Закритий склад: a→[æ] e→[e] i→[ɪ]…'     },
+  ]},
+  { title:'Не читаються', items:[
+    { p:'silent', c:'silent', ipa:'~', ua:'kn wr gh ght -ing -mb ck тихе-e' },
+  ]},
+  { title:'Винятки', items:[
+    { p:'exc', c:'exc', ipa:'!', ua:'said have come love one water friend…' },
+  ]},
+];
+
+function buildLeg() {
+  const panel = document.getElementById('legPanel');
+  panel.innerHTML = '';
+  LEG_SECTIONS.forEach((sec, si) => {
+    if (si>0) { const hr=document.createElement('div'); hr.className='leg-hr'; panel.appendChild(hr); }
+    const wrap = document.createElement('div');
+    const ttl  = document.createElement('div');
+    ttl.className='leg-title'; ttl.textContent=sec.title; wrap.appendChild(ttl);
+    const list = document.createElement('div'); list.className='leg-list';
+
+    sec.items.forEach(pat => {
+      const isOn = ON[pat.p]!==false;
+      const row  = document.createElement('div');
+      row.className = 'leg-row'+(isOn?'':' off');
+
+      const chip = document.createElement('div');
+      chip.className = 'leg-chip';
+      if (pat.c==='exc') {
+        chip.style.cssText='background:#2d3748;color:#ffffff;border-radius:5px;font-weight:600;padding:2px 8px;';
+        chip.textContent='exc';
+      } else if (pat.c==='silent') {
+        chip.style.cssText='background:#f0f0f0;color:#7a8a9a;border-bottom:2px solid #a0aec0;';
+        chip.textContent='~';
+      } else if (['open','closed'].includes(pat.c)) {
+        chip.style.cssText='background:transparent;color:var(--ink);font-size:.9rem;letter-spacing:.02em;';
+        chip.textContent = pat.ipa||pat.p;
+      } else {
+        // Digraph chip: colored text, no background
+        const cols = {A:'#c47d00',E:'#1a9a5a',I:'#1a6fc4',O:'#c05800',cons:'#7722bb',suf:'#a05000'};
+        const col = cols[pat.c]||'var(--ink)';
+        chip.style.cssText=`background:transparent;color:${col};font-weight:700;`;
+        chip.textContent = pat.ipa||pat.p;
+      }
+
+      const info = document.createElement('div');
+      info.className='leg-info';
+      info.textContent = (['open','closed','silent'].includes(pat.c))
+        ? pat.ua
+        : `${pat.p}  ${pat.ipa} · ${pat.ua}`;
+
+      const chk = document.createElement('div');
+      chk.className='leg-chk'; chk.textContent=isOn?'✓':'';
+
+      row.appendChild(chip); row.appendChild(info); row.appendChild(chk);
+      row.addEventListener('click', ()=>{
+        ON[pat.p] = !ON[pat.p];
+        row.classList.toggle('off', !ON[pat.p]);
+        chk.textContent = ON[pat.p]?'✓':'';
+        if (document.getElementById('outWrap').classList.contains('on')) analyze();
+      });
+      list.appendChild(row);
+    });
+    wrap.appendChild(list); panel.appendChild(wrap);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// REFERENCE TAB
+// ═══════════════════════════════════════════════════
+function buildRef() {
+  const ref = document.getElementById('refView');
+  ref.innerHTML = '';
+  ['A','E','I','O','cons','suf'].forEach(cat => {
+    const lbl=document.createElement('div'); lbl.className='rg-lbl';
+    lbl.textContent=CAT_LABEL[cat]; ref.appendChild(lbl);
+    const grid=document.createElement('div'); grid.className='rg-grid';
+    DIGRAPHS.filter(d=>d.c===cat).forEach(dg=>{
+      const card=document.createElement('div'); card.className='rc';
+      card.style.borderColor=CAT_COLOR[cat];
+      const combo=document.createElement('div'); combo.className='rc-combo';
+      combo.style.background=CAT_COLOR[cat]; combo.style.color=CAT_TC[cat];
+      combo.textContent=dg.p;
+      const ipa=document.createElement('div'); ipa.className='rc-ipa'; ipa.textContent=dg.ipa;
+      const ua =document.createElement('div'); ua.className='rc-ua';   ua.textContent=dg.ua;
+      card.appendChild(combo); card.appendChild(ipa); card.appendChild(ua);
+      grid.appendChild(card);
+    });
+    ref.appendChild(grid);
+  });
+  const slbl=document.createElement('div'); slbl.className='rg-lbl';
+  slbl.textContent='Тип складу і нема літери'; ref.appendChild(slbl);
+  const sg=document.createElement('div'); sg.className='rg-grid';
+  [{sym:'ā',desc:'Відкритий: name→[eɪ] he→[iː] time→[aɪ]',col:'var(--c-open)',tc:'var(--t-open)'},
+   {sym:'ă',desc:'Закритий: cat→[æ] bed→[e] sit→[ɪ]',     col:'var(--c-cls)', tc:'var(--t-cls)'},
+   {sym:'~',desc:'Нема: knife write light going lamb back',  col:'#e2e8f0',      tc:'#4a5568'}
+  ].forEach(s=>{
+    const c=document.createElement('div'); c.className='rc'; c.style.borderColor=s.col;
+    const k=document.createElement('div'); k.className='rc-combo';
+    k.style.background=s.col; k.style.color=s.tc; k.textContent=s.sym;
+    const u=document.createElement('div'); u.className='rc-ua'; u.style.marginTop='4px'; u.textContent=s.desc;
+    c.appendChild(k); c.appendChild(u); sg.appendChild(c);
+  });
+  ref.appendChild(sg);
+}
+
+// ═══════════════════════════════════════════════════
+// EVENTS
+// ═══════════════════════════════════════════════════
+document.getElementById('tRead').addEventListener('click', ()=>{
+  document.getElementById('tRead').classList.add('on');
+  document.getElementById('tRef').classList.remove('on');
+  document.getElementById('appWrap').style.display='flex';
+  document.getElementById('refView').classList.remove('on');
+});
+document.getElementById('tRef').addEventListener('click', ()=>{
+  document.getElementById('tRef').classList.add('on');
+  document.getElementById('tRead').classList.remove('on');
+  document.getElementById('appWrap').style.display='none';
+  document.getElementById('refView').classList.add('on');
+  buildRef();
+});
+document.getElementById('btnGo').addEventListener('click', analyze);
+document.getElementById('btnClr').addEventListener('click', ()=>{
+  document.getElementById('tin').value='';
+  document.getElementById('outWrap').classList.remove('on');
+});
+document.getElementById('tin').addEventListener('keydown', e=>{
+  if (e.key==='Enter'&&(e.ctrlKey||e.metaKey)) analyze();
+});
+document.querySelectorAll('.sbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.getElementById('tin').value=SAMPLES[+b.dataset.s];
+    analyze();
+  });
+});
+document.getElementById('fsU').addEventListener('click',()=>{
+  FS=Math.min(2.4,+(FS+0.1).toFixed(2));
+  document.getElementById('outText').style.fontSize=FS+'rem';
+});
+document.getElementById('fsD').addEventListener('click',()=>{
+  FS=Math.max(0.9,+(FS-0.1).toFixed(2));
+  document.getElementById('outText').style.fontSize=FS+'rem';
+});
+
+buildLeg();
+</script>
+</body>
+</html>
